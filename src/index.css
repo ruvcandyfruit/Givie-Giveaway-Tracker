@@ -1,10 +1,27 @@
 
 @import "tailwindcss";
 
+@theme {
+  /* Givie Brand Colors */
+  --color-givie-blue: #3e5ba3;
+  --color-givie-navy: #0c0d45;
+  --color-givie-teal: #75cbd1;
+  --color-givie-lavender: #f2d2ff;
+  --color-givie-light-blue: #dae8fb;
+
+  /* Background and surfaces */
+  --color-givie-bg: #dae8fb;
+  --color-givie-white: #ffffff;
+
+  /* Text */
+  --color-givie-text: #0c0d45;
+  --color-givie-muted: #3e5ba3;
+}
+
 :root {
   font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #51485f;
-  background: #fffafc;
+  color: #0c0d45;
+  background: #dae8fb;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;

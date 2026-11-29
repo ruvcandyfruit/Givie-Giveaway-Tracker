@@ -2,29 +2,20 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import MainLayout from './layouts/MainLayout'
 import PlaceholderPage from './pages/PlaceholderPage'
+import HomePage from './pages/HomePage'
+import InboxPage from './pages/InboxPage'
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
         <Route element={<MainLayout />}>
-          <Route
-            path="/"
-            element={
-              <PlaceholderPage
-                title="Home"
-                description="Your little giveaway dashboard."
-              />
-            }
-          />
+          <Route path="/" element={<HomePage />} />
 
           <Route
             path="/inbox"
             element={
-              <PlaceholderPage
-                title="Inbox"
-                description="All your newly saved giveaways."
-              />
+              <InboxPage />
             }
           />
 
