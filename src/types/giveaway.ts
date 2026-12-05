@@ -28,6 +28,8 @@ export interface Giveaway {
 
   // สถานะและรายการโปรด
   status: GiveawayStatus
+  /** เก็บสถานะก่อนกด Collected ไว้ใช้ตอน Undo */
+  statusBeforeCollected?: Exclude<GiveawayStatus, 'collected'>
   isFavorite: boolean
 
   // วันที่สร้างและแก้ไขรายการ

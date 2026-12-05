@@ -1,92 +1,49 @@
-
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   CalendarDays,
   CheckCircle2,
-  Grid2X2,
   Heart,
   Inbox,
-  List,
   Package,
   PackageCheck,
 } from 'lucide-react'
 import GiveawayCard from '../components/giveaway/GiveawayCard'
-import { mockGiveaways } from '../data/mockGiveaways'
-import type { Giveaway } from '../types/giveaway'
-
-type ViewMode = 'list' | 'gallery'
+import ViewToggle from '../components/ui/ViewToggle'
+import type { ViewMode } from '../components/ui/ViewToggle'
+import { useGiveaways } from '../context/useGiveaways'
+import { formatEventDate } from '../utils/date'
+import { getDisplayStatus, getTodayBangkok } from '../utils/giveawayStatus'
 
 function HomePage() {
-  const [giveaways, setGiveaways] = useState<Giveaway[]>(mockGiveaways)
+  const { giveaways, toggleFavorite, markCollected } = useGiveaways()
   const [viewMode, setViewMode] = useState<ViewMode>('list')
 
-  function handleToggleFavorite(id: string) {
-    setGiveaways((currentGiveaways) =>
-      currentGiveaways.map((giveaway) =>
-        giveaway.id === id
-          ? { ...giveaway, isFavorite: !giveaway.isFavorite }
-          : giveaway,
-      ),
-    )
-  }
-
-  function handleMarkCollected(id: string) {
-    setGiveaways((currentGiveaways) =>
-      currentGiveaways.map((giveaway) =>
-        giveaway.id === id
-          ? {
-              ...giveaway,
-              status: 'collected',
-              updatedAt: new Date().toISOString(),
-            }
-          : giveaway,
-      ),
-    )
-  }
-
-  const inboxItems = giveaways.filter(
-    (giveaway) => giveaway.status === 'inbox',
-  )
-
+  const inboxItems = giveaways.filter((g) => getDisplayStatus(g) === 'inbox')
   const toCollectItems = giveaways.filter(
-    (giveaway) => giveaway.status === 'to-collect',
+    (g) => getDisplayStatus(g) === 'to-collect',
   )
-
   const collectedItems = giveaways.filter(
-    (giveaway) => giveaway.status === 'collected',
+    (g) => getDisplayStatus(g) === 'collected',
   )
-
-  const favoriteItems = giveaways.filter(
-    (giveaway) => giveaway.isFavorite,
-  )
+  const favoriteItems = giveaways.filter((g) => g.isFavorite)
 
   const progress =
     giveaways.length > 0
       ? Math.round((collectedItems.length / giveaways.length) * 100)
       : 0
 
+  const today = getTodayBangkok()
   const upcomingEvent = giveaways
-    .filter(
-      (giveaway) =>
-        giveaway.status !== 'collected' &&
-        giveaway.eventDate !== null &&
-        new Date(`${giveaway.eventDate}T00:00:00`) >=
-          new Date(
-            new Date().getFullYear(),
-            new Date().getMonth(),
-            new Date().getDate(),
-          ),
-    )
-    .sort((a, b) => a.eventDate!.localeCompare(b.eventDate!))[0]
-
-  function formatEventDate(date: string) {
-    return new Date(`${date}T00:00:00`).toLocaleDateString('en-GB', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
+    .filter((g) => {
+      const status = getDisplayStatus(g)
+      return (
+        (status === 'inbox' || status === 'to-collect') &&
+        g.eventDate !== null &&
+        g.eventDate >= today
+      )
     })
-  }
+    .sort((a, b) => (a.eventDate ?? '').localeCompare(b.eventDate ?? ''))[0]
 
   return (
     <div className="mx-auto max-w-7xl space-y-5 p-4 sm:space-y-6 sm:p-8">
@@ -95,11 +52,9 @@ function HomePage() {
         <p className="text-xs font-medium text-givie-blue sm:text-sm">
           Your little giveaway tracker
         </p>
-
         <h1 className="mt-1 text-2xl font-bold text-givie-navy sm:text-3xl">
           Welcome to Givie!
         </h1>
-
         <p className="mt-1 text-sm text-givie-muted">
           Keep all your favorite giveaways in one place.
         </p>
@@ -109,33 +64,23 @@ function HomePage() {
       <section className="grid grid-cols-3 gap-2 sm:gap-4">
         <Link
           to="/inbox"
-          className="rounded-xl bg-givie-lavender p-3 transition-transform hover:-translate-y-1 sm:rounded-2xl sm:p-4"
+          className="rounded-xl bg-givie-lilac p-3 transition-transform hover:-translate-y-1 sm:rounded-2xl sm:p-4"
         >
-          <div className="flex items-center justify-between">
-            <Inbox size={17} className="text-givie-navy sm:size-5" />
-          </div>
-
+          <Inbox size={17} className="text-givie-navy sm:size-5" />
           <p className="mt-2 text-xl font-bold text-givie-navy sm:text-2xl">
             {inboxItems.length}
           </p>
-
-          <p className="text-xs font-medium text-givie-navy sm:text-sm">
-            Inbox
-          </p>
+          <p className="text-xs font-medium text-givie-navy sm:text-sm">Inbox</p>
         </Link>
 
         <Link
           to="/to-collect"
-          className="rounded-xl bg-givie-teal p-3 transition-transform hover:-translate-y-1 sm:rounded-2xl sm:p-4"
+          className="rounded-xl bg-givie-mint p-3 transition-transform hover:-translate-y-1 sm:rounded-2xl sm:p-4"
         >
-          <div className="flex items-center justify-between">
-            <Package size={17} className="text-givie-navy sm:size-5" />
-          </div>
-
+          <Package size={17} className="text-givie-navy sm:size-5" />
           <p className="mt-2 text-xl font-bold text-givie-navy sm:text-2xl">
             {toCollectItems.length}
           </p>
-
           <p className="text-xs font-medium text-givie-navy sm:text-sm">
             To Collect
           </p>
@@ -143,16 +88,12 @@ function HomePage() {
 
         <Link
           to="/favorites"
-          className="rounded-xl bg-givie-light-blue p-3 transition-transform hover:-translate-y-1 sm:rounded-2xl sm:p-4"
+          className="rounded-xl bg-givie-pink p-3 transition-transform hover:-translate-y-1 sm:rounded-2xl sm:p-4"
         >
-          <div className="flex items-center justify-between">
-            <Heart size={17} className="text-givie-navy sm:size-5" />
-          </div>
-
+          <Heart size={17} className="text-givie-navy sm:size-5" />
           <p className="mt-2 text-xl font-bold text-givie-navy sm:text-2xl">
             {favoriteItems.length}
           </p>
-
           <p className="text-xs font-medium text-givie-navy sm:text-sm">
             Favorites
           </p>
@@ -160,15 +101,12 @@ function HomePage() {
       </section>
 
       {/* Collection Progress */}
-      <section className="rounded-xl bg-givie-light-blue/70 px-4 py-3 sm:rounded-2xl sm:px-5">
+      <section className="rounded-xl bg-givie-butter/80 px-4 py-3 sm:rounded-2xl sm:px-5">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-bold text-givie-navy">
             Collection Progress
           </h2>
-
-          <span className="text-sm font-bold text-givie-blue">
-            {progress}%
-          </span>
+          <span className="text-sm font-bold text-givie-blue">{progress}%</span>
         </div>
 
         <div className="relative mt-3 h-2 rounded-full bg-white">
@@ -176,7 +114,6 @@ function HomePage() {
             className="h-full rounded-full bg-givie-blue transition-all duration-300"
             style={{ width: `${progress}%` }}
           />
-
           <div
             className="absolute top-1/2 -translate-y-1/2"
             style={{
@@ -195,12 +132,9 @@ function HomePage() {
       </section>
 
       {/* Upcoming Event */}
-      <section className="rounded-xl bg-givie-lavender/70 px-4 py-3 sm:rounded-2xl sm:px-5">
+      <section className="rounded-xl bg-givie-lilac/70 px-4 py-3 sm:rounded-2xl sm:px-5">
         {upcomingEvent ? (
-          <Link
-            to="/events"
-            className="flex items-center gap-3"
-          >
+          <Link to="/events" className="flex items-center gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/70">
               <CalendarDays size={19} className="text-givie-navy" />
             </div>
@@ -209,22 +143,17 @@ function HomePage() {
               <p className="text-xs font-medium text-givie-blue">
                 Next Event · {formatEventDate(upcomingEvent.eventDate!)}
               </p>
-
               <p className="truncate text-sm font-semibold text-givie-navy">
                 {upcomingEvent.title}
               </p>
-
               <p className="text-xs text-givie-muted">
-                {upcomingEvent.status === 'to-collect'
-                  ? '1 giveaway waiting to be collected'
+                {getDisplayStatus(upcomingEvent) === 'to-collect'
+                  ? 'Waiting to be collected'
                   : 'This giveaway is in your Inbox'}
               </p>
             </div>
 
-            <CalendarDays
-              size={16}
-              className="shrink-0 text-givie-blue"
-            />
+            <CalendarDays size={16} className="shrink-0 text-givie-blue" />
           </Link>
         ) : (
           <div className="flex items-center gap-3">
@@ -243,41 +172,11 @@ function HomePage() {
             <h2 className="text-lg font-bold text-givie-navy sm:text-xl">
               To Collect
             </h2>
-
             <p className="text-xs text-givie-muted sm:text-sm">
               Don't forget to collect these giveaways!
             </p>
           </div>
-
-          <div className="flex shrink-0 items-center gap-1 rounded-lg bg-givie-light-blue/70 p-1">
-            <button
-              type="button"
-              onClick={() => setViewMode('list')}
-              aria-label="Switch to list view"
-              aria-pressed={viewMode === 'list'}
-              className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
-                viewMode === 'list'
-                  ? 'bg-white text-givie-blue shadow-sm'
-                  : 'text-givie-muted hover:bg-white/50'
-              }`}
-            >
-              <List size={18} />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setViewMode('gallery')}
-              aria-label="Switch to gallery view"
-              aria-pressed={viewMode === 'gallery'}
-              className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
-                viewMode === 'gallery'
-                  ? 'bg-white text-givie-blue shadow-sm'
-                  : 'text-givie-muted hover:bg-white/50'
-              }`}
-            >
-              <Grid2X2 size={18} />
-            </button>
-          </div>
+          <ViewToggle value={viewMode} onChange={setViewMode} />
         </div>
 
         {toCollectItems.length > 0 ? (
@@ -292,23 +191,18 @@ function HomePage() {
               <GiveawayCard
                 key={giveaway.id}
                 giveaway={giveaway}
-                onToggleFavorite={handleToggleFavorite}
-                onMarkCollected={handleMarkCollected}
                 viewMode={viewMode}
+                onToggleFavorite={toggleFavorite}
+                onMarkCollected={markCollected}
               />
             ))}
           </div>
         ) : (
           <div className="rounded-xl border border-dashed border-givie-blue/30 bg-white/60 p-6 text-center">
-            <CheckCircle2
-              size={30}
-              className="mx-auto text-givie-teal"
-            />
-
+            <CheckCircle2 size={30} className="mx-auto text-givie-teal" />
             <p className="mt-2 text-sm font-medium text-givie-navy">
               All caught up!
             </p>
-
             <p className="mt-1 text-xs text-givie-muted">
               You don't have any giveaways waiting to be collected.
             </p>

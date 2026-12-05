@@ -1,62 +1,46 @@
-
-import { Heart } from 'lucide-react'
-import type { Giveaway, GiveawayStatus } from '../../types/giveaway'
+import { Check, Heart } from 'lucide-react'
+import type { Giveaway } from '../../types/giveaway'
 import Badge from '../ui/Badge'
 import Card from '../ui/Card'
+import { formatEventDate } from '../../utils/date'
+import { getDisplayStatus } from '../../utils/giveawayStatus'
+import type { DisplayStatus } from '../../utils/giveawayStatus'
 
 interface GiveawayCardProps {
   giveaway: Giveaway
   onToggleFavorite: (id: string) => void
   onMarkCollected?: (id: string) => void
+  onRestore?: (id: string) => void
   viewMode?: 'list' | 'gallery'
 }
 
-const statusLabels: Record<GiveawayStatus, string> = {
+const statusLabels: Record<DisplayStatus, string> = {
   inbox: 'Inbox',
   'to-collect': 'To Collect',
   collected: 'Collected',
-}
-
-function isGiveawayExpired(giveaway: Giveaway): boolean {
-  if (giveaway.status === 'collected' || !giveaway.eventDate) {
-    return false
-  }
-
-  const today = new Date()
-  const todayDate = new Date(
-    today.getFullYear(),
-    today.getMonth(),
-    today.getDate(),
-  )
-
-  const eventDate = new Date(`${giveaway.eventDate}T00:00:00`)
-
-  return eventDate < todayDate
-}
-
-function formatEventDate(date: string): string {
-  const eventDate = new Date(`${date}T00:00:00`)
-
-  return eventDate.toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  })
+  expired: 'Expired',
 }
 
 function GiveawayCard({
   giveaway,
   onToggleFavorite,
   onMarkCollected,
+  onRestore,
   viewMode = 'gallery',
 }: GiveawayCardProps) {
-  const isExpired = isGiveawayExpired(giveaway)
-  const statusVariant = isExpired ? 'expired' : giveaway.status
-  const statusLabel = isExpired
-    ? 'Expired'
-    : statusLabels[giveaway.status]
-
+  const displayStatus = getDisplayStatus(giveaway)
+  const isCollected = displayStatus === 'collected'
   const isList = viewMode === 'list'
+
+  const showCheckbox = isCollected ? !!onRestore : !!onMarkCollected
+
+  function handleCheckboxChange() {
+    if (isCollected) {
+      onRestore?.(giveaway.id)
+    } else {
+      onMarkCollected?.(giveaway.id)
+    }
+  }
 
   return (
     <Card
@@ -67,9 +51,7 @@ function GiveawayCard({
         {/* Image */}
         <div
           className={`relative shrink-0 overflow-hidden bg-givie-light-blue ${
-            isList
-              ? 'h-20 w-20 rounded-xl'
-              : 'aspect-[4/3] w-full'
+            isList ? 'h-20 w-20 rounded-xl' : 'aspect-[4/3] w-full'
           }`}
         >
           {giveaway.imageUrl ? (
@@ -86,14 +68,11 @@ function GiveawayCard({
             </div>
           )}
 
-          {/* Favorite Button */}
           <button
             type="button"
             onClick={() => onToggleFavorite(giveaway.id)}
             aria-label={
-              giveaway.isFavorite
-                ? 'Remove from favorites'
-                : 'Add to favorites'
+              giveaway.isFavorite ? 'Remove from favorites' : 'Add to favorites'
             }
             className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-givie-navy shadow-sm transition-colors hover:bg-givie-lavender"
           >
@@ -105,18 +84,15 @@ function GiveawayCard({
           </button>
         </div>
 
-        {/* Content and Collected Checkbox */}
+        {/* Content + Checkbox */}
         <div
           className={`flex min-w-0 items-center gap-3 ${
             isList ? 'flex-1' : 'p-4'
           }`}
         >
           <div
-            className={`min-w-0 flex-1 ${
-              isList ? 'space-y-1.5' : 'space-y-2.5'
-            }`}
+            className={`min-w-0 flex-1 ${isList ? 'space-y-1.5' : 'space-y-2.5'}`}
           >
-            {/* Title and Description */}
             <div>
               <h3 className="truncate font-semibold text-givie-navy">
                 {giveaway.title}
@@ -133,18 +109,14 @@ function GiveawayCard({
               )}
             </div>
 
-            {/* Date */}
             {giveaway.eventDate && (
               <p className="text-xs text-givie-muted">
                 Date: {formatEventDate(giveaway.eventDate)}
               </p>
             )}
 
-            {/* All Tags: Status → People → Categories */}
             <div className="flex flex-wrap items-center gap-1.5">
-              <Badge variant={statusVariant}>
-                {statusLabel}
-              </Badge>
+              <Badge variant={displayStatus}>{statusLabels[displayStatus]}</Badge>
 
               {giveaway.peopleTags.map((person) => (
                 <span
@@ -163,23 +135,29 @@ function GiveawayCard({
             </div>
           </div>
 
-
-          {/* Mark as Collected */}
-          {(giveaway.status === 'inbox' ||
-            giveaway.status === 'to-collect') &&
-            onMarkCollected && (
-              <label className="flex shrink-0 cursor-pointer flex-col items-center justify-center gap-1 text-xs text-givie-muted">
+          {showCheckbox && (
+            <label className="relative flex shrink-0 cursor-pointer flex-col items-center gap-1 p-2 text-xs text-givie-muted">
+              <span className="relative flex h-6 w-6 items-center justify-center">
                 <input
                   type="checkbox"
-                  checked={false}
-                  onChange={() => onMarkCollected(giveaway.id)}
-                  aria-label={`Mark ${giveaway.title} as collected`}
-                  className="h-5 w-5 appearance-none rounded-full border-2 border-givie-blue bg-white checked:border-givie-blue checked:bg-givie-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-givie-blue"
+                  checked={isCollected}
+                  onChange={handleCheckboxChange}
+                  aria-label={
+                    isCollected
+                      ? `Undo collected for ${giveaway.title}`
+                      : `Mark ${giveaway.title} as collected`
+                  }
+                  className="peer h-6 w-6 appearance-none rounded-full border-2 border-givie-blue bg-white checked:bg-givie-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-givie-blue"
                 />
-                <span>Collected</span>
-              </label>
-            )}
-
+                <Check
+                  size={14}
+                  strokeWidth={3}
+                  className="pointer-events-none absolute text-white opacity-0 peer-checked:opacity-100"
+                />
+              </span>
+              <span>Collected</span>
+            </label>
+          )}
         </div>
       </div>
     </Card>
