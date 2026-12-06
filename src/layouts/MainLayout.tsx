@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import QuickAddModal from '../components/giveaway/QuickAddModal'
+import { supabase } from '../lib/supabase'
 import {
   House,
   Inbox,
@@ -13,6 +14,7 @@ import {
   Sparkles,
   Plus,
   MoreHorizontal,
+  LogOut,
 } from 'lucide-react'
 
 const navigationItems = [
@@ -95,6 +97,15 @@ function MainLayout() {
           })}
         </nav>
 
+        <button
+          type="button"
+          onClick={() => supabase.auth.signOut()}
+          className="mt-4 flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-givie-muted transition-colors hover:bg-givie-light-blue/60 hover:text-givie-navy"
+        >
+          <LogOut size={19} />
+          Log out
+        </button>
+
         <div className="mt-auto rounded-2xl bg-givie-lavender/70 p-4">
           <p className="text-sm font-semibold text-givie-navy">
             Little by little ♡
@@ -156,6 +167,16 @@ function MainLayout() {
                   </NavLink>
                 )
               })}
+
+              <div className="my-1 border-t border-givie-light-blue" />
+              <button
+                type="button"
+                onClick={() => supabase.auth.signOut()}
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm text-givie-muted transition-colors hover:bg-givie-light-blue/60"
+              >
+                <LogOut size={18} />
+                Log out
+              </button>
             </div>
           </>
         )}

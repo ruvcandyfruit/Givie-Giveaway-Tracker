@@ -13,9 +13,11 @@ import EventsPage from './pages/EventsPage'
 import HomePage from './pages/HomePage'
 import GiveawayListPage from './pages/GiveawayListPage'
 import PlaceholderPage from './pages/PlaceholderPage'
+import AuthGate from './components/auth/AuthGate'
 
 function App() {
   return (
+    <AuthGate>
     <GiveawayProvider>
       <BrowserRouter>
         <Routes>
@@ -122,6 +124,7 @@ function App() {
         </Routes>
       </BrowserRouter>
     </GiveawayProvider>
+    </AuthGate>
   )
 }
 
