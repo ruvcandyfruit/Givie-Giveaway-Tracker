@@ -8,6 +8,8 @@ import {
 } from 'lucide-react'
 import GiveawayProvider from './context/GiveawayProvider'
 import MainLayout from './layouts/MainLayout'
+import EventDetailPage from './pages/EventDetailPage'
+import EventsPage from './pages/EventsPage'
 import HomePage from './pages/HomePage'
 import GiveawayListPage from './pages/GiveawayListPage'
 import PlaceholderPage from './pages/PlaceholderPage'
@@ -46,8 +48,10 @@ function App() {
                   description="Don't forget to collect these giveaways!"
                   sectionTitle="Waiting to be collected"
                   filter={(_, status) => status === 'to-collect'}
-                  sort={(a, b) =>
-                    (a.eventDate ?? '').localeCompare(b.eventDate ?? '')
+                  sort={(a, b, getEvent) =>
+                    (getEvent(a.eventId)?.endDate ?? '').localeCompare(
+                      getEvent(b.eventId)?.endDate ?? '',
+                    )
                   }
                   emptyIcon={CheckCircle2}
                   emptyTitle="All caught up!"
@@ -102,15 +106,8 @@ function App() {
               }
             />
 
-            <Route
-              path="/events"
-              element={
-                <PlaceholderPage
-                  title="Upcoming Events"
-                  description="Never miss an event or collection date."
-                />
-              }
-            />
+            <Route path="/events" element={<EventsPage />} />
+            <Route path="/events/:eventId" element={<EventDetailPage />} />
 
             <Route
               path="/people"

@@ -21,7 +21,7 @@ export interface Giveaway {
   peopleTags: string[]
 
   // ข้อมูล Event (หนึ่ง Giveaway มีได้หนึ่ง Event)
-  eventDate: string | null
+  eventId: string | null
 
   // รูปภาพประกอบ
   imageUrl: string | null

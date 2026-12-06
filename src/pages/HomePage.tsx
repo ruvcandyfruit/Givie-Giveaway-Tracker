@@ -12,20 +12,24 @@ import GiveawayCard from '../components/giveaway/GiveawayCard'
 import ViewToggle from '../components/ui/ViewToggle'
 import type { ViewMode } from '../components/ui/ViewToggle'
 import { useGiveaways } from '../context/useGiveaways'
-import { formatEventDate } from '../utils/date'
-import { getDisplayStatus, getTodayBangkok } from '../utils/giveawayStatus'
+import { formatEventRange } from '../utils/date'
+import { getTodayBangkok } from '../utils/giveawayStatus'
 
 function HomePage() {
-  const { giveaways, toggleFavorite, markCollected } = useGiveaways()
+  const {
+    giveaways,
+    events,
+    getEvent,
+    getStatus,
+    toggleFavorite,
+    markCollected,
+    startEditing,
+  } = useGiveaways()
   const [viewMode, setViewMode] = useState<ViewMode>('list')
 
-  const inboxItems = giveaways.filter((g) => getDisplayStatus(g) === 'inbox')
-  const toCollectItems = giveaways.filter(
-    (g) => getDisplayStatus(g) === 'to-collect',
-  )
-  const collectedItems = giveaways.filter(
-    (g) => getDisplayStatus(g) === 'collected',
-  )
+  const inboxItems = giveaways.filter((g) => getStatus(g) === 'inbox')
+  const toCollectItems = giveaways.filter((g) => getStatus(g) === 'to-collect')
+  const collectedItems = giveaways.filter((g) => getStatus(g) === 'collected')
   const favoriteItems = giveaways.filter((g) => g.isFavorite)
 
   const progress =
@@ -33,17 +37,14 @@ function HomePage() {
       ? Math.round((collectedItems.length / giveaways.length) * 100)
       : 0
 
+  // Event ที่กำลังดำเนินอยู่หรือใกล้จะถึงที่สุด
   const today = getTodayBangkok()
-  const upcomingEvent = giveaways
-    .filter((g) => {
-      const status = getDisplayStatus(g)
-      return (
-        (status === 'inbox' || status === 'to-collect') &&
-        g.eventDate !== null &&
-        g.eventDate >= today
-      )
-    })
-    .sort((a, b) => (a.eventDate ?? '').localeCompare(b.eventDate ?? ''))[0]
+  const upcomingEvent = events
+    .filter((e) => e.endDate >= today)
+    .sort((a, b) => a.startDate.localeCompare(b.startDate))[0]
+  const upcomingCount = upcomingEvent
+    ? giveaways.filter((g) => g.eventId === upcomingEvent.id).length
+    : 0
 
   return (
     <div className="mx-auto max-w-7xl space-y-5 p-4 sm:space-y-6 sm:p-8">
@@ -132,7 +133,7 @@ function HomePage() {
       </section>
 
       {/* Upcoming Event */}
-      <section className="rounded-xl bg-givie-lilac/70 px-4 py-3 sm:rounded-2xl sm:px-5">
+      <section className="rounded-xl bg-givie-lavender/70 px-4 py-3 sm:rounded-2xl sm:px-5">
         {upcomingEvent ? (
           <Link to="/events" className="flex items-center gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/70">
@@ -141,15 +142,21 @@ function HomePage() {
 
             <div className="min-w-0 flex-1">
               <p className="text-xs font-medium text-givie-blue">
-                Next Event · {formatEventDate(upcomingEvent.eventDate!)}
+                {upcomingEvent.startDate <= today
+                  ? 'Happening now'
+                  : 'Next Event'}{' '}
+                ·{' '}
+                {formatEventRange(
+                  upcomingEvent.startDate,
+                  upcomingEvent.endDate,
+                )}
               </p>
               <p className="truncate text-sm font-semibold text-givie-navy">
-                {upcomingEvent.title}
+                {upcomingEvent.name}
               </p>
               <p className="text-xs text-givie-muted">
-                {getDisplayStatus(upcomingEvent) === 'to-collect'
-                  ? 'Waiting to be collected'
-                  : 'This giveaway is in your Inbox'}
+                {upcomingCount}{' '}
+                {upcomingCount === 1 ? 'giveaway' : 'giveaways'} linked
               </p>
             </div>
 
@@ -191,9 +198,12 @@ function HomePage() {
               <GiveawayCard
                 key={giveaway.id}
                 giveaway={giveaway}
+                displayStatus={getStatus(giveaway)}
+                event={getEvent(giveaway.eventId)}
                 viewMode={viewMode}
                 onToggleFavorite={toggleFavorite}
                 onMarkCollected={markCollected}
+                onEdit={startEditing}
               />
             ))}
           </div>

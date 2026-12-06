@@ -5,3 +5,10 @@ export function formatEventDate(date: string): string {
     year: 'numeric',
   })
 }
+
+/** แสดงช่วงวันที่ เช่น "8 Dec 2026 – 10 Dec 2026" (ถ้าวันเดียวแสดงวันเดียว) */
+export function formatEventRange(start: string, end: string): string {
+  return start === end
+    ? formatEventDate(start)
+    : `${formatEventDate(start)} – ${formatEventDate(end)}`
+}

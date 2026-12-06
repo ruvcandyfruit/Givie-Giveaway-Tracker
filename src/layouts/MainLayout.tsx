@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
+import QuickAddModal from '../components/giveaway/QuickAddModal'
 import {
   House,
   Inbox,
@@ -12,7 +13,6 @@ import {
   Sparkles,
   Plus,
   MoreHorizontal,
-  X,
 } from 'lucide-react'
 
 const navigationItems = [
@@ -202,50 +202,7 @@ function MainLayout() {
 
       {/* Quick Add Modal - Initial Version */}
       {isQuickAddOpen && (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-givie-navy/40 p-4"
-          onClick={() => setIsQuickAddOpen(false)}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="quick-add-title"
-            className="w-full max-w-md rounded-3xl bg-white p-6 shadow-xl"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="mb-5 flex items-center justify-between">
-              <h2
-                id="quick-add-title"
-                className="text-xl font-bold text-givie-navy"
-              >
-                Quick Add ♡
-              </h2>
-
-              <button
-                type="button"
-                onClick={() => setIsQuickAddOpen(false)}
-                className="rounded-full p-2 text-givie-muted transition-colors hover:bg-givie-light-blue/60 focus-visible:outline-2 focus-visible:outline-givie-blue"
-                aria-label="Close Quick Add"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <p className="text-sm text-givie-muted">
-              Save your lovely giveaway finds in one place.
-            </p>
-
-            <div className="mt-6 rounded-2xl bg-givie-lavender/70 p-5 text-center">
-              <Sparkles className="mx-auto mb-3 text-givie-blue" size={30} />
-              <p className="text-sm font-medium text-givie-navy">
-                Your Quick Add form is coming soon!
-              </p>
-              <p className="mt-2 text-xs text-givie-muted">
-                We will add URL saving in a later step.
-              </p>
-            </div>
-          </section>
-        </div>
+        <QuickAddModal onClose={() => setIsQuickAddOpen(false)} />
       )}
     </div>
   )

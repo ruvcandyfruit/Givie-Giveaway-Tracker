@@ -4,8 +4,8 @@ import GiveawayCard from '../components/giveaway/GiveawayCard'
 import ViewToggle from '../components/ui/ViewToggle'
 import type { ViewMode } from '../components/ui/ViewToggle'
 import { useGiveaways } from '../context/useGiveaways'
+import type { GiveawayEvent } from '../types/event'
 import type { Giveaway } from '../types/giveaway'
-import { getDisplayStatus } from '../utils/giveawayStatus'
 import type { DisplayStatus } from '../utils/giveawayStatus'
 
 interface GiveawayListPageProps {
@@ -15,7 +15,11 @@ interface GiveawayListPageProps {
   /** เงื่อนไขว่ารายการไหนอยู่ในหน้านี้ */
   filter: (giveaway: Giveaway, status: DisplayStatus) => boolean
   /** (ไม่บังคับ) เรียงลำดับ */
-  sort?: (a: Giveaway, b: Giveaway) => number
+  sort?: (
+    a: Giveaway,
+    b: Giveaway,
+    getEvent: (id: string | null) => GiveawayEvent | null,
+  ) => number
   /** (ไม่บังคับ) ข้อความสรุปจำนวน */
   summary?: (count: number) => string
   emptyIcon: LucideIcon
@@ -34,12 +38,21 @@ function GiveawayListPage({
   emptyTitle,
   emptyText,
 }: GiveawayListPageProps) {
-  const { giveaways, toggleFavorite, markCollected, restoreFromCollected } =
-    useGiveaways()
+  const {
+    giveaways,
+    getEvent,
+    getStatus,
+    toggleFavorite,
+    markCollected,
+    restoreFromCollected,
+    startEditing,
+  } = useGiveaways()
   const [viewMode, setViewMode] = useState<ViewMode>('list')
 
-  const filtered = giveaways.filter((g) => filter(g, getDisplayStatus(g)))
-  const items = sort ? [...filtered].sort(sort) : filtered
+  const filtered = giveaways.filter((g) => filter(g, getStatus(g)))
+  const items = sort
+    ? [...filtered].sort((a, b) => sort(a, b, getEvent))
+    : filtered
 
   return (
     <div className="mx-auto max-w-7xl space-y-5 p-4 sm:space-y-6 sm:p-8">
@@ -76,10 +89,13 @@ function GiveawayListPage({
               <GiveawayCard
                 key={giveaway.id}
                 giveaway={giveaway}
+                displayStatus={getStatus(giveaway)}
+                event={getEvent(giveaway.eventId)}
                 viewMode={viewMode}
                 onToggleFavorite={toggleFavorite}
                 onMarkCollected={markCollected}
                 onRestore={restoreFromCollected}
+                onEdit={startEditing}
               />
             ))}
           </div>

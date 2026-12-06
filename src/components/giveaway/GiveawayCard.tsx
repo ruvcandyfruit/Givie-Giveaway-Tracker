@@ -1,34 +1,34 @@
-import { Check, Heart } from 'lucide-react'
+import { Check, Heart, Pencil } from 'lucide-react'
+import type { GiveawayEvent } from '../../types/event'
 import type { Giveaway } from '../../types/giveaway'
 import Badge from '../ui/Badge'
 import Card from '../ui/Card'
-import { formatEventDate } from '../../utils/date'
-import { getDisplayStatus } from '../../utils/giveawayStatus'
+import { formatEventRange } from '../../utils/date'
+import { statusLabels } from '../../utils/giveawayStatus'
 import type { DisplayStatus } from '../../utils/giveawayStatus'
+
 
 interface GiveawayCardProps {
   giveaway: Giveaway
+  displayStatus: DisplayStatus
+  event: GiveawayEvent | null
   onToggleFavorite: (id: string) => void
   onMarkCollected?: (id: string) => void
   onRestore?: (id: string) => void
   viewMode?: 'list' | 'gallery'
-}
-
-const statusLabels: Record<DisplayStatus, string> = {
-  inbox: 'Inbox',
-  'to-collect': 'To Collect',
-  collected: 'Collected',
-  expired: 'Expired',
+  onEdit?: (id: string) => void
 }
 
 function GiveawayCard({
   giveaway,
+  displayStatus,
+  event,
   onToggleFavorite,
   onMarkCollected,
   onRestore,
+  onEdit,   // เพิ่มบรรทัดนี้
   viewMode = 'gallery',
 }: GiveawayCardProps) {
-  const displayStatus = getDisplayStatus(giveaway)
   const isCollected = displayStatus === 'collected'
   const isList = viewMode === 'list'
 
@@ -82,6 +82,16 @@ function GiveawayCard({
               className={giveaway.isFavorite ? 'text-givie-blue' : ''}
             />
           </button>
+          {onEdit && (
+            <button
+              type="button"
+              onClick={() => onEdit(giveaway.id)}
+              aria-label={`Edit ${giveaway.title}`}
+              className="absolute left-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-givie-navy shadow-sm transition-colors hover:bg-givie-lavender focus-visible:outline-2 focus-visible:outline-givie-blue"
+            >
+              <Pencil size={14} />
+            </button>
+          )}
         </div>
 
         {/* Content + Checkbox */}
@@ -109,9 +119,9 @@ function GiveawayCard({
               )}
             </div>
 
-            {giveaway.eventDate && (
-              <p className="text-xs text-givie-muted">
-                Date: {formatEventDate(giveaway.eventDate)}
+            {event && (
+              <p className="truncate text-xs text-givie-muted">
+                {event.name} · {formatEventRange(event.startDate, event.endDate)}
               </p>
             )}
 
