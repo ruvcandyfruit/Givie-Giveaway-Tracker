@@ -12,8 +12,8 @@ import EventDetailPage from './pages/EventDetailPage'
 import EventsPage from './pages/EventsPage'
 import HomePage from './pages/HomePage'
 import GiveawayListPage from './pages/GiveawayListPage'
-import PlaceholderPage from './pages/PlaceholderPage'
 import AuthGate from './components/auth/AuthGate'
+import PeoplePage from './pages/PeoplePage'
 
 function App() {
   return (
@@ -104,6 +104,7 @@ function App() {
                   emptyIcon={Heart}
                   emptyTitle="No favorites yet"
                   emptyText="Tap the heart on a giveaway to keep it here."
+                  allowStatusFilter
                 />
               }
             />
@@ -113,12 +114,7 @@ function App() {
 
             <Route
               path="/people"
-              element={
-                <PlaceholderPage
-                  title="People Collection"
-                  description="Explore giveaways by people you follow."
-                />
-              }
+              element={<PeoplePage />}
             />
           </Route>
         </Routes>

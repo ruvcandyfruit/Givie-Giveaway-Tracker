@@ -2,8 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { AlertTriangle, X } from 'lucide-react'
 import Button from '../ui/Button'
+import TagInput from '../ui/TagInput'
 import { useGiveaways } from '../../context/useGiveaways'
 import type { Giveaway } from '../../types/giveaway'
+import {
+  DEFAULT_CATEGORIES,
+  addTags,
+  countTags,
+  mergeTagNames,
+} from '../../utils/tags'
 
 interface EditGiveawayModalProps {
   giveaway: Giveaway
@@ -12,18 +19,6 @@ interface EditGiveawayModalProps {
 
 const inputClass =
   'mt-2 w-full rounded-xl border bg-white px-4 py-3 text-sm text-givie-navy placeholder:text-givie-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-givie-blue'
-
-function splitTags(value: string): string[] {
-  const tags = value
-    .split(',')
-    .map((t) => t.trim())
-    .filter(Boolean)
-
-  // ตัดชื่อซ้ำ (ไม่สนตัวพิมพ์ใหญ่เล็ก)
-  return tags.filter(
-    (t, i) => tags.findIndex((x) => x.toLowerCase() === t.toLowerCase()) === i,
-  )
-}
 
 function isValidUrl(value: string): boolean {
   try {
@@ -45,10 +40,21 @@ function EditGiveawayModal({ giveaway, onClose }: EditGiveawayModalProps) {
   const [postUrl, setPostUrl] = useState(giveaway.postUrl)
   const [title, setTitle] = useState(giveaway.title)
   const [description, setDescription] = useState(giveaway.description)
-  const [categories, setCategories] = useState(giveaway.categories.join(', '))
-  const [peopleTags, setPeopleTags] = useState(giveaway.peopleTags.join(', '))
+  const [categories, setCategories] = useState(giveaway.categories)
+  const [categoryDraft, setCategoryDraft] = useState('')
+  const [peopleTags, setPeopleTags] = useState(giveaway.peopleTags)
+  const [peopleDraft, setPeopleDraft] = useState('')
   const [eventId, setEventId] = useState(giveaway.eventId ?? '')
   const [urlError, setUrlError] = useState<string | null>(null)
+
+  // คำแนะนำ: Category เริ่มต้น + ที่เคยใช้, People ที่เคยใช้
+  const categorySuggestions = mergeTagNames([
+    ...DEFAULT_CATEGORIES,
+    ...countTags(giveaways, (g) => g.categories).map((t) => t.name),
+  ])
+  const peopleSuggestions = countTags(giveaways, (g) => g.peopleTags).map(
+    (t) => t.name,
+  )
 
   useEffect(() => {
     urlRef.current?.focus()
@@ -83,8 +89,9 @@ function EditGiveawayModal({ giveaway, onClose }: EditGiveawayModalProps) {
       postUrl,
       title,
       description,
-      categories: splitTags(categories),
-      peopleTags: splitTags(peopleTags),
+      // ข้อความที่พิมพ์ค้างไว้แต่ยังไม่ได้กด Add จะถูกรวมให้ด้วย
+      categories: addTags(categories, [categoryDraft], categorySuggestions),
+      peopleTags: addTags(peopleTags, [peopleDraft], peopleSuggestions),
       eventId: eventId || null,
     })
   }
@@ -214,40 +221,31 @@ function EditGiveawayModal({ giveaway, onClose }: EditGiveawayModalProps) {
             moves it back to Inbox. Collected items stay Collected.
           </p>
 
-          <label
-            htmlFor="edit-categories"
-            className="mt-4 block text-sm font-medium text-givie-navy"
-          >
-            Categories
-          </label>
-          <input
-            id="edit-categories"
-            type="text"
-            autoComplete="off"
-            placeholder="Photocard, Sticker"
-            value={categories}
-            onChange={(e) => setCategories(e.target.value)}
-            className={`${inputClass} border-givie-light-blue`}
-          />
+          <div className="mt-4">
+            <TagInput
+              id="edit-categories"
+              label="Categories"
+              value={categories}
+              onChange={setCategories}
+              draft={categoryDraft}
+              onDraftChange={setCategoryDraft}
+              suggestions={categorySuggestions}
+              placeholder="Type a category, then Add"
+            />
+          </div>
 
-          <label
-            htmlFor="edit-people"
-            className="mt-4 block text-sm font-medium text-givie-navy"
-          >
-            People
-          </label>
-          <input
-            id="edit-people"
-            type="text"
-            autoComplete="off"
-            placeholder="Artist A, Artist B"
-            value={peopleTags}
-            onChange={(e) => setPeopleTags(e.target.value)}
-            className={`${inputClass} border-givie-light-blue`}
-          />
-          <p className="mt-2 text-xs text-givie-muted">
-            Separate categories and people with commas.
-          </p>
+          <div className="mt-4">
+            <TagInput
+              id="edit-people"
+              label="People"
+              value={peopleTags}
+              onChange={setPeopleTags}
+              draft={peopleDraft}
+              onDraftChange={setPeopleDraft}
+              suggestions={peopleSuggestions}
+              placeholder="Type a name or ship name, then Add"
+            />
+          </div>
 
           <div className="mt-6 flex justify-end gap-2">
             <Button variant="ghost" onClick={onClose}>

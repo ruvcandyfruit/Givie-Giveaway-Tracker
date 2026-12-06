@@ -7,6 +7,11 @@ import { useGiveaways } from '../context/useGiveaways'
 import type { GiveawayEvent } from '../types/event'
 import type { Giveaway } from '../types/giveaway'
 import type { DisplayStatus } from '../utils/giveawayStatus'
+import { useLocation } from 'react-router-dom'
+import FilterPanel from '../components/filters/FilterPanel'
+import Button from '../components/ui/Button'
+import { applyFilters, emptyFilters } from '../utils/filters'
+import type { GiveawayFilters } from '../utils/filters'
 
 interface GiveawayListPageProps {
   title: string
@@ -25,6 +30,8 @@ interface GiveawayListPageProps {
   emptyIcon: LucideIcon
   emptyTitle: string
   emptyText: string
+  /** แสดงตัวกรอง Status (ใช้กับหน้าที่รวมหลายสถานะ เช่น Favorites) */
+  allowStatusFilter?: boolean
 }
 
 function GiveawayListPage({
@@ -37,6 +44,7 @@ function GiveawayListPage({
   emptyIcon: EmptyIcon,
   emptyTitle,
   emptyText,
+  allowStatusFilter,
 }: GiveawayListPageProps) {
   const {
     giveaways,
@@ -49,10 +57,25 @@ function GiveawayListPage({
   } = useGiveaways()
   const [viewMode, setViewMode] = useState<ViewMode>('list')
 
+  // ตัวกรองแยกตามหน้า: เปลี่ยนหน้าแล้วเริ่มใหม่ (รีเซ็ตโดยไม่ต้องใช้ useEffect)
+  const { pathname, search } = useLocation()
+  const locationKey = pathname + search
+  const [filterState, setFilterState] = useState<{
+    key: string
+    filters: GiveawayFilters
+  }>({ key: locationKey, filters: emptyFilters })
+  const filters =
+    filterState.key === locationKey ? filterState.filters : emptyFilters
+
+  function setFilters(next: GiveawayFilters) {
+    setFilterState({ key: locationKey, filters: next })
+  }
+
   const filtered = giveaways.filter((g) => filter(g, getStatus(g)))
-  const items = sort
+  const baseItems = sort
     ? [...filtered].sort((a, b) => sort(a, b, getEvent))
     : filtered
+  const items = applyFilters(baseItems, filters, getStatus)
 
   return (
     <div className="mx-auto max-w-7xl space-y-5 p-4 sm:space-y-6 sm:p-8">
@@ -65,7 +88,7 @@ function GiveawayListPage({
 
       {summary && (
         <section className="rounded-xl bg-givie-lavender/70 px-4 py-3 sm:rounded-2xl sm:px-5">
-          <p className="text-sm text-givie-navy">{summary(items.length)}</p>
+          <p className="text-sm text-givie-navy">{summary(baseItems.length)}</p>
         </section>
       )}
 
@@ -99,7 +122,24 @@ function GiveawayListPage({
               />
             ))}
           </div>
-        ) : (
+        ) : baseItems.length > 0 ? (
+          <div className="rounded-xl border border-dashed border-givie-blue/30 bg-white/60 p-8 text-center">
+            <p className="text-sm font-semibold text-givie-navy">
+              No giveaways match these filters
+            </p>
+            <p className="mt-1 text-xs text-givie-muted">
+              Try removing a filter, or clear them all.
+            </p>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setFilters(emptyFilters)}
+              className="mt-4"
+            >
+              Clear all filters
+            </Button>
+          </div>
+          ) : (
           <div className="rounded-xl border border-dashed border-givie-blue/30 bg-white/60 p-8 text-center">
             <EmptyIcon size={32} className="mx-auto text-givie-blue" />
             <p className="mt-3 text-sm font-semibold text-givie-navy">
@@ -109,6 +149,13 @@ function GiveawayListPage({
           </div>
         )}
       </section>
+        <FilterPanel
+          items={baseItems}
+          filters={filters}
+          onChange={setFilters}
+          allowStatus={allowStatusFilter}
+          resultCount={items.length}
+        />
     </div>
   )
 }
