@@ -22,11 +22,11 @@ import type { GiveawayEvent } from '../types/event'
 import type { Giveaway } from '../types/giveaway'
 import { getDisplayStatus } from '../utils/giveawayStatus'
 import { makeTitleFromUrl } from '../utils/url'
+import DeleteGiveawayModal from '../components/giveaway/DeleteGiveawayModal'
 
-interface UndoTarget {
-  id: string
-  title: string
-}
+type UndoTarget =
+  | { kind: 'collected'; id: string; title: string }
+  | { kind: 'deleted'; giveaway: Giveaway }
 
 type WriteResult = { error: { message: string } | null }
 
@@ -57,6 +57,8 @@ function GiveawayProvider({ children }: { children: ReactNode }) {
   const [syncError, setSyncError] = useState<string | null>(null)
   const [undoTarget, setUndoTarget] = useState<UndoTarget | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const deletingGiveaway = giveaways.find((g) => g.id === deletingId) ?? null
 
   // คิวเขียนข้อมูล: ทำทีละคำสั่งตามลำดับ (เช่น สร้าง Event ก่อนแล้วค่อยสร้าง Giveaway ที่อ้างถึง)
   const writeQueue = useRef<Promise<void>>(Promise.resolve())
@@ -89,7 +91,8 @@ function GiveawayProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!undoTarget) return
 
-    const timer = window.setTimeout(() => setUndoTarget(null), 5000)
+    const delay = undoTarget.kind === 'deleted' ? 8000 : 5000
+    const timer = window.setTimeout(() => setUndoTarget(null), delay)
     return () => window.clearTimeout(timer)
   }, [undoTarget])
 
@@ -229,8 +232,8 @@ function GiveawayProvider({ children }: { children: ReactNode }) {
       postUrl,
       title: options.title?.trim() || makeTitleFromUrl(postUrl),
       description: '',
-      categories: [],
-      peopleTags: [],
+      categories: options.categories ?? [],
+      peopleTags: options.peopleTags ?? [],
       eventId,
       imageUrl: null,
       // มี Event = รอรับของ, ไม่มี Event = พักไว้ใน Inbox
@@ -285,6 +288,36 @@ function GiveawayProvider({ children }: { children: ReactNode }) {
     setEditingId(null)
   }
 
+  function startDeleting(id: string) {
+    setEditingId(null)
+    setDeletingId(id)
+  }
+
+  function deleteGiveaway(id: string) {
+    const target = giveaways.find((g) => g.id === id)
+    if (!target) return
+
+    setGiveaways((list) => list.filter((g) => g.id !== id))
+    save(() => supabase.from('giveaways').delete().eq('id', id))
+
+    setDeletingId(null)
+    setUndoTarget({ kind: 'deleted', giveaway: target })
+  }
+
+  /** Undo การลบ: ใส่แถวเดิม (id เดิม) กลับเข้าไป */
+  function undoDelete(giveaway: Giveaway) {
+    setGiveaways((list) =>
+      list.some((g) => g.id === giveaway.id)
+        ? list
+        : [...list, giveaway].sort((a, b) =>
+            b.createdAt.localeCompare(a.createdAt),
+          ),
+    )
+    save(() => supabase.from('giveaways').insert(toGiveawayRow(giveaway)))
+
+    setUndoTarget(null)
+  }
+
   function toggleFavorite(id: string) {
     changeGiveaway(id, (g) => ({
       ...g,
@@ -308,8 +341,7 @@ function GiveawayProvider({ children }: { children: ReactNode }) {
           },
     )
 
-    setUndoTarget({ id, title: target.title })
-  }
+    setUndoTarget({ kind: 'collected', id, title: target.title })  }
 
   function restoreFromCollected(id: string) {
     changeGiveaway(id, (g) => {
@@ -373,22 +405,39 @@ function GiveawayProvider({ children }: { children: ReactNode }) {
         toggleFavorite,
         markCollected,
         restoreFromCollected,
+        deleteGiveaway,
+        startDeleting,
       }}
     >
       {children}
 
-      {undoTarget && (
-        <UndoToast
-          message={`Moved "${undoTarget.title}" to Collected`}
-          onUndo={() => restoreFromCollected(undoTarget.id)}
-        />
-      )}
+      {undoTarget &&
+        (undoTarget.kind === 'collected' ? (
+          <UndoToast
+            message={`Moved "${undoTarget.title}" to Collected`}
+            onUndo={() => restoreFromCollected(undoTarget.id)}
+          />
+        ) : (
+          <UndoToast
+            message={`Deleted "${undoTarget.giveaway.title}"`}
+            onUndo={() => undoDelete(undoTarget.giveaway)}
+          />
+        ))}
 
       {editingGiveaway && (
         <EditGiveawayModal
           key={editingGiveaway.id}
           giveaway={editingGiveaway}
           onClose={() => setEditingId(null)}
+        />
+      )}
+
+      {deletingGiveaway && (
+        <DeleteGiveawayModal
+          key={deletingGiveaway.id}
+          giveaway={deletingGiveaway}
+          onConfirm={() => deleteGiveaway(deletingGiveaway.id)}
+          onClose={() => setDeletingId(null)}
         />
       )}
 

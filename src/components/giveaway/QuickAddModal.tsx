@@ -3,12 +3,19 @@ import type { FormEvent, ReactNode } from 'react'
 import { CheckCircle2, Copy, Info, X } from 'lucide-react'
 import Badge from '../ui/Badge'
 import Button from '../ui/Button'
+import TagInput from '../ui/TagInput'
 import { useGiveaways } from '../../context/useGiveaways'
 import type { Giveaway } from '../../types/giveaway'
 import { fetchLatestPostInfo } from '../../utils/fetchPostInfo'
 import type { FetchedPostInfo } from '../../utils/fetchPostInfo'
 import { formatEventDate, formatEventRange } from '../../utils/date'
 import { getDisplayStatus, statusLabels } from '../../utils/giveawayStatus'
+import {
+  DEFAULT_CATEGORIES,
+  addTags,
+  countTags,
+  mergeTagNames,
+} from '../../utils/tags'
 import { checkPostUrl } from '../../utils/url'
 
 interface QuickAddModalProps {
@@ -23,6 +30,8 @@ interface Pending {
   url: string
   title: string
   eventId: string | null
+  categories: string[]
+  peopleTags: string[]
   intent: Intent
 }
 
@@ -46,6 +55,10 @@ function QuickAddModal({ onClose }: QuickAddModalProps) {
   const [titleInput, setTitleInput] = useState('')
   // '' = ยังไม่เลือก Event  (จำค่านี้ไว้ระหว่าง Save & Add Another)
   const [eventId, setEventId] = useState('')
+  const [categories, setCategories] = useState<string[]>([])
+  const [categoryDraft, setCategoryDraft] = useState('')
+  const [peopleTags, setPeopleTags] = useState<string[]>([])
+  const [peopleDraft, setPeopleDraft] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [savedCount, setSavedCount] = useState(0)
@@ -55,18 +68,31 @@ function QuickAddModal({ onClose }: QuickAddModalProps) {
     b.startDate.localeCompare(a.startDate),
   )
 
+  // คำแนะนำ Tag: Category เริ่มต้น + ที่เคยใช้, People ที่เคยใช้
+  const categorySuggestions = mergeTagNames([
+    ...DEFAULT_CATEGORIES,
+    ...countTags(giveaways, (g) => g.categories).map((t) => t.name),
+  ])
+  const peopleSuggestions = countTags(giveaways, (g) => g.peopleTags).map(
+    (t) => t.name,
+  )
+
   // โฟกัสช่อง URL ทุกครั้งที่กลับมาหน้าฟอร์ม
   useEffect(() => {
     if (step.name === 'form') inputRef.current?.focus()
   }, [step.name])
 
   /**
-   * เคลียร์เฉพาะข้อมูลของโพสต์ (ตามสเปก: ไม่จำ URL/รูปของโพสต์ก่อนหน้า)
+   * เคลียร์เฉพาะข้อมูลของโพสต์ (ตามสเปก: ไม่จำ URL/รูป/Category/People ของโพสต์ก่อนหน้า)
    * ไม่แตะ eventId เพราะต้องจำ Event ล่าสุดไว้
    */
   function resetFields() {
     setUrlInput('')
     setTitleInput('')
+    setCategories([])
+    setCategoryDraft('')
+    setPeopleTags([])
+    setPeopleDraft('')
     setError(null)
   }
 
@@ -133,6 +159,9 @@ function QuickAddModal({ onClose }: QuickAddModalProps) {
       url: result.url,
       title: titleInput.trim(),
       eventId: eventId || null,
+      // ข้อความที่พิมพ์ค้างไว้แต่ยังไม่ได้กด Add จะถูกรวมให้ด้วย
+      categories: addTags(categories, [categoryDraft], categorySuggestions),
+      peopleTags: addTags(peopleTags, [peopleDraft], peopleSuggestions),
       intent,
     }
 
@@ -147,6 +176,8 @@ function QuickAddModal({ onClose }: QuickAddModalProps) {
     const created = addGiveaway(pending.url, {
       title: pending.title,
       eventId: pending.eventId,
+      categories: pending.categories,
+      peopleTags: pending.peopleTags,
     })
     complete(intent, `Saved to ${placeLabel(created)}!`, created.title, true)
   }
@@ -160,6 +191,8 @@ function QuickAddModal({ onClose }: QuickAddModalProps) {
     const created = addGiveaway(pending.url, {
       title: pending.title,
       eventId: pending.eventId,
+      categories: pending.categories,
+      peopleTags: pending.peopleTags,
     })
     complete(
       pending.intent,
@@ -271,6 +304,8 @@ function QuickAddModal({ onClose }: QuickAddModalProps) {
   }
 
   // ---------- หน้าฟอร์ม ----------
+  const tagCount = categories.length + peopleTags.length
+
   return (
     <ModalShell onClose={onClose}>
       {notice && (
@@ -363,6 +398,45 @@ function QuickAddModal({ onClose }: QuickAddModalProps) {
           onChange={(event) => setTitleInput(event.target.value)}
           className="mt-2 w-full rounded-xl border border-givie-light-blue bg-white px-4 py-3 text-sm text-givie-navy placeholder:text-givie-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-givie-blue"
         />
+
+        {/* Tag เป็นส่วนเสริม พับเก็บไว้เพื่อให้ Quick Add ยังเร็ว */}
+        <details className="mt-4 rounded-2xl bg-givie-lilac/40 p-3">
+          <summary className="cursor-pointer text-sm font-medium text-givie-navy focus-visible:outline-2 focus-visible:outline-givie-blue">
+            Categories &amp; people{' '}
+            <span className="font-normal text-givie-muted">
+              {tagCount > 0 ? `(${tagCount} added)` : '(optional)'}
+            </span>
+          </summary>
+
+          <div className="mt-3 space-y-4">
+            <TagInput
+              id="quick-add-categories"
+              label="Categories"
+              value={categories}
+              onChange={setCategories}
+              draft={categoryDraft}
+              onDraftChange={setCategoryDraft}
+              suggestions={categorySuggestions}
+              placeholder="Type a category, then Add"
+            />
+
+            <TagInput
+              id="quick-add-people"
+              label="People"
+              value={peopleTags}
+              onChange={setPeopleTags}
+              draft={peopleDraft}
+              onDraftChange={setPeopleDraft}
+              suggestions={peopleSuggestions}
+              placeholder="Type a name or ship name, then Add"
+            />
+
+            <p className="text-xs text-givie-muted">
+              Cleared after each save, so one post’s tags never carry over to
+              the next.
+            </p>
+          </div>
+        </details>
 
         <p className="mt-3 text-xs text-givie-muted">
           No need to fill anything else. You can organize it later.
@@ -550,7 +624,7 @@ function ModalShell({
         role="dialog"
         aria-modal="true"
         aria-labelledby="quick-add-title"
-        className="w-full max-w-md rounded-3xl bg-white p-6 shadow-xl"
+        className="max-h-full w-full max-w-md overflow-y-auto rounded-3xl bg-white p-6 shadow-xl"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="mb-5 flex items-center justify-between">

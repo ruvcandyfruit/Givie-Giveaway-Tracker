@@ -14,6 +14,8 @@ export type GiveawayPatch = Partial<
 export interface AddGiveawayOptions {
   title?: string
   eventId?: string | null
+  categories?: string[]
+  peopleTags?: string[]
 }
 
 /** ข้อมูลที่ใช้สร้าง/แก้ Event */
@@ -55,6 +57,8 @@ export interface GiveawayContextValue {
   updateGiveaway: (id: string, patch: GiveawayPatch) => void
   editGiveaway: (id: string, input: GiveawayEditInput) => void
   startEditing: (id: string) => void
+  deleteGiveaway: (id: string) => void
+  startDeleting: (id: string) => void
   toggleFavorite: (id: string) => void
   markCollected: (id: string) => void
   restoreFromCollected: (id: string) => void

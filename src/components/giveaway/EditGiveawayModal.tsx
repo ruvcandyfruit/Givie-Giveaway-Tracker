@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { AlertTriangle, X } from 'lucide-react'
+import { AlertTriangle, Trash2, X } from 'lucide-react'
 import Button from '../ui/Button'
 import TagInput from '../ui/TagInput'
 import { useGiveaways } from '../../context/useGiveaways'
@@ -34,7 +34,7 @@ function normalizeUrl(value: string): string {
 }
 
 function EditGiveawayModal({ giveaway, onClose }: EditGiveawayModalProps) {
-  const { giveaways, events, editGiveaway } = useGiveaways()
+  const { giveaways, events, editGiveaway, startDeleting } = useGiveaways()
   const urlRef = useRef<HTMLInputElement>(null)
 
   const [postUrl, setPostUrl] = useState(giveaway.postUrl)
@@ -247,11 +247,18 @@ function EditGiveawayModal({ giveaway, onClose }: EditGiveawayModalProps) {
             />
           </div>
 
-          <div className="mt-6 flex justify-end gap-2">
-            <Button variant="ghost" onClick={onClose}>
-              Cancel
+          <div className="mt-6 flex items-center justify-between gap-2">
+            <Button variant="ghost" onClick={() => startDeleting(giveaway.id)}>
+              <Trash2 size={16} />
+              Delete
             </Button>
-            <Button type="submit">Save</Button>
+
+            <div className="flex gap-2">
+              <Button variant="ghost" onClick={onClose}>
+                Cancel
+              </Button>
+              <Button type="submit">Save</Button>
+            </div>
           </div>
         </form>
       </section>
